@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手搖成癮患者 - 2026 統計表 (方格筆記版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.cdnfonts.com/css/beatstreet" rel="stylesheet">
+    <style>
+        :root {
+            --font-main: "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
+            --font-display: 'Beatstreet', sans-serif;
+            
+            --morandi-blue: #91a3b0;
+            --morandi-green: #a7b49e;
+            --morandi-brown: #a68d85;
+            --morandi-cream: #e5ddcf;
+            
+            --color-drink1: #b4a7d6; /* 莫蘭迪紫 */
+            --color-drink2: #8da1b9; /* 莫蘭迪淺藍 */
+            
+            /* 方格顏色 */
+            --grid-color: rgba(200, 200, 200, 0.2);
+        }
+
+        body {
+            font-family: var(--font-main);
+            font-weight: 600; 
+            color: #5c5c5c;
+            -webkit-font-smoothing: antialiased;
+            
+            /* 方格筆記紙背景 */
+            background-color: #f9f9f9;
+            background-image: 
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 25px 25px; /* 格子大小 */
+        }
+
+        button, input, p, span, h1, h2, h3, div {
+            font-weight: 600 !important;
+        }
+
+        h1, h2, .font-black {
+            font-weight: 900 !important;
+        }
+
+        .font-beatstreet {
+            font-family: var(--font-display);
+            font-weight: normal !important;
+        }
+
+        /* 讓容器更有手帳感 */
+        .main-container {
+            background-color: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(2px);
+            border-radius: 24px;
+            padding: 20px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1 / 1.2; 
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(224, 224, 224, 0.5);
+            position: relative;
+            padding: 8px 4px;
+            overflow: hidden;
+        }
+
+        .calendar-day:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            background-color: #ffffff;
+        }
+
+        .calendar-day.has-data {
+            background-color: rgba(247, 247, 247, 0.9);
+            border-color: #d1d1d1;
+        }
+
+        .drink-icons-container {
+            position: absolute;
+            bottom: 8px;
+            left: 0;
+            right: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1px;
+            padding: 0 4px;
+            pointer-events: none;
+        }
+
+        .hand-drawn-icon {
+            width: 12px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .opt-btn {
+            background-color: #ededed;
+            color: #8c8c8c;
+            transition: all 0.2s;
+        }
+
+        .opt-btn.selected-1 {
+            background-color: var(--color-drink1);
+            color: white;
+            box-shadow: 0 4px 10px rgba(180, 167, 214, 0.3);
+        }
+
+        .opt-btn.selected-2 {
+            background-color: var(--color-drink2);
+            color: white;
+            box-shadow: 0 4px 10px rgba(141, 161, 185, 0.3);
+        }
+
+        .stat-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-radius: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-1 { background-color: var(--morandi-blue); color: #ffffff; }
+        .card-2 { background-color: var(--morandi-green); color: #ffffff; }
+        .card-3 { background-color: var(--morandi-brown); color: #ffffff; }
+        .card-4 { background-color: var(--morandi-cream); color: #6d6255; }
+
+        input::placeholder {
+            color: #c0c0c0;
+            font-weight: 500;
+        }
+
+        .hidden-form {
+            display: none;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto space-y-6 main-container">
+        <header class="bg-[#d5d5d5]/80 p-8 rounded-3xl text-center shadow-sm border border-white/50">
+            <div class="flex items-center justify-center gap-1">
+                <h1 class="text-xl font-black text-[#5c5c5c] tracking-[0.2em]">手搖成癮患者</h1>
+                <span class="text-2xl">🥤</span>
+            </div>
+            <p class="text-[#8c8c8c] mt-2 font-beatstreet tracking-widest uppercase text-[10px] opacity-70">2026 Drink Log - Grid Paper Edition</p>
+        </header>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="stat-card card-1 p-5 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <p class="text-[11px] tracking-wider opacity-90">本月總消費</p>
+                    <span class="text-[10px] font-beatstreet opacity-60 uppercase">Spending</span>
+                </div>
+                <p class="text-2xl font-beatstreet mt-2">$ <span id="monthlyTotal">0</span></p>
+            </div>
+            <div class="stat-card card-2 p-5 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <p class="text-[11px] tracking-wider opacity-90">累積總杯數</p>
+                    <span class="text-[10px] font-beatstreet opacity-60 uppercase">Cups</span>
+                </div>
+                <p class="text-2xl font-beatstreet mt-2"><span id="totalDrinks">0</span> <small class="text-xs">杯</small></p>
+            </div>
+            <div class="stat-card card-3 p-5 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <p class="text-[11px] tracking-wider opacity-90">最愛店家</p>
+                    <span class="text-[10px] font-beatstreet opacity-60 uppercase">Top Shop</span>
+                </div>
+                <p id="topShop" class="text-lg mt-2 truncate">-</p>
+            </div>
+            <div class="stat-card card-4 p-5 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <p class="text-[11px] tracking-wider opacity-90">最愛品項</p>
+                    <span class="text-[10px] font-beatstreet opacity-60 uppercase">Top Item</span>
+                </div>
+                <p id="topItem" class="text-lg mt-2 truncate">-</p>
+            </div>
+        </div>
+
+        <!-- Calendar Section -->
+        <div class="bg-white/70 backdrop-blur-sm rounded-3xl p-8 shadow-sm border border-white/60">
+            <div class="flex items-center justify-between mb-10">
+                <button onclick="changeMonth(-1)" class="w-10 h-10 flex items-center justify-center bg-white rounded-xl shadow-sm hover:bg-[#efefef] text-[#a6a6a6] transition">❮</button>
+                <h2 id="currentMonthYear" class="text-2xl font-beatstreet font-bold text-[#5c5c5c]">2026/01</h2>
+                <button onclick="changeMonth(1)" class="w-10 h-10 flex items-center justify-center bg-white rounded-xl shadow-sm hover:bg-[#efefef] text-[#a6a6a6] transition">❯</button>
+            </div>
+
+            <div class="grid grid-cols-7 text-center text-[10px] font-beatstreet font-bold text-[#b0b0b0] mb-6 tracking-widest uppercase">
+                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div id="calendarGrid" class="calendar-grid"></div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] w-full max-w-xl max-h-[90vh] overflow-y-auto p-10 shadow-2xl border border-[#e0e0e0]">
+            <div class="flex justify-between items-center mb-8">
+                <h3 id="modalDateTitle" class="text-2xl font-beatstreet text-[#5c5c5c]">2026/01/01</h3>
+                <button onclick="closeModal()" class="w-8 h-8 bg-[#f2f2f2] rounded-full flex items-center justify-center text-[#b0b0b0] hover:text-[#8c8c8c] transition">✕</button>
+            </div>
+
+            <div id="drinkFormsContainer" class="space-y-8">
+                <!-- Drink 1 (莫蘭迪紫) -->
+                <div class="p-6 rounded-2xl bg-[#f5f4fa] border border-[#b4a7d6]/30">
+                    <div class="flex justify-between items-center mb-5">
+                        <span class="px-4 py-1.5 bg-[#b4a7d6] text-white text-[10px] font-beatstreet rounded-md uppercase">Drink 01</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-5">
+                        <input type="text" id="shop-1" placeholder="輸入店家" class="p-3 text-sm border border-[#e0e0e0] rounded-lg outline-none focus:ring-1 focus:ring-[#b4a7d6] bg-white">
+                        <input type="text" id="item-1" placeholder="輸入飲品" class="p-3 text-sm border border-[#e0e0e0] rounded-lg outline-none focus:ring-1 focus:ring-[#b4a7d6] bg-white">
+                    </div>
+                    <div class="mb-5">
+                        <input type="text" id="topping-1" placeholder="加料內容" class="w-full p-3 text-sm border border-[#e0e0e0] rounded-lg outline-none focus:ring-1 focus:ring-[#b4a7d6] bg-white">
+                    </div>
+                    <div class="mb-4">
+                        <p class="text-[11px] text-[#8c8c8c] mb-3 tracking-widest">冰塊調整</p>
+                        <div class="grid grid-cols-4 gap-2" id="ice-1">
+                            <button onclick="selectOption('ice', 1, '正常')" class="opt-btn p-2 text-[10px] rounded-md">正常</button>
+                            <button onclick="selectOption('ice', 1, '少冰')" class="opt-btn p-2 text-[10px] rounded-md">少冰</button>
+                            <button onclick="selectOption('ice', 1, '微冰')" class="opt-btn p-2 text-[10px] rounded-md">微冰</button>
+                            <button onclick="selectOption('ice', 1, '去冰')" class="opt-btn p-2 text-[10px] rounded-md">去冰</button>
+                            <button onclick="selectOption('ice', 1, '常溫')" class="opt-btn p-2 text-[10px] rounded-md">常溫</button>
+                            <button onclick="selectOption('ice', 1, '溫熱')" class="opt-btn p-2 text-[10px] rounded-md">溫熱</button>
+                            <button onclick="selectOption('ice', 1, '固定')" class="opt-btn p-2 text-[10px] rounded-md border border-[#d5d5d5]">固定</button>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <p class="text-[11px] text-[#8c8c8c] mb-3 tracking-widest">甜度調整</p>
+                        <div class="grid grid-cols-4 gap-2" id="sugar-1">
+                            <button onclick="selectOption('sugar', 1, '全糖')" class="opt-btn p-2 text-[10px] rounded-md">全糖</button>
+                            <button onclick="selectOption('sugar', 1, '少糖')" class="opt-btn p-2 text-[10px] rounded-md">少糖</button>
+                            <button onclick="selectOption('sugar', 1, '半糖')" class="opt-btn p-2 text-[10px] rounded-md">半糖</button>
+                            <button onclick="selectOption('sugar', 1, '微糖')" class="opt-btn p-2 text-[10px] rounded-md">微糖</button>
+                            <button onclick="selectOption('sugar', 1, '一分')" class="opt-btn p-2 text-[10px] rounded-md">一分</button>
+                            <button onclick="selectOption('sugar', 1, '無糖')" class="opt-btn p-2 text-[10px] rounded-md">無糖</button>
+                            <button onclick="selectOption('sugar', 1, '固定')" class="opt-btn p-2 text-[10px] rounded-md border border-[#d5d5d5]">固定</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end pt-4 border-t border-[#b4a7d6]/20">
+                        <span class="text-xs text-[#b4a7d6] mr-2 font-beatstreet">PRICE</span>
+                        <div class="flex items-center border-b border-[#b4a7d6]">
+                            <span class="text-xs text-[#b4a7d6] mr-1 font-beatstreet">$</span>
+                            <input type="number" id="price-1" placeholder="0" class="w-20 p-1 text-sm bg-transparent outline-none text-[#5c5c5c] font-beatstreet text-right">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Button for Drink 2 -->
+                <div id="addDrinkBtnContainer" class="text-center">
+                    <button onclick="toggleDrink2(true)" class="text-xs tracking-widest text-[#8da1b9] border border-dashed border-[#8da1b9] px-6 py-3 rounded-xl hover:bg-[#8da1b9]/5 transition">+ 新增第二杯飲品</button>
+                </div>
+
+                <!-- Drink 2 (莫蘭迪藍) -->
+                <div id="drink2Form" class="p-6 rounded-2xl bg-[#f4f7fa] border border-[#8da1b9]/30 hidden-form">
+                    <div class="flex justify-between items-center mb-5">
+                        <span class="px-4 py-1.5 bg-[#8da1b9] text-white text-[10px] font-beatstreet rounded-md uppercase">Drink 02</span>
+                        <button onclick="toggleDrink2(false)" class="text-[10px] text-[#8da1b9] hover:underline">移除</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-5">
+                        <input type="text" id="shop-2" placeholder="輸入店家" class="p-3 text-sm border border-[#e0e0e0] rounded-lg outline-none focus:ring-1 focus:ring-[#8da1b9] bg-white">
+                        <input type="text" id="item-2" placeholder="輸入飲品" class="p-3 text-sm border border-[#e0e0e0] rounded-lg outline-none focus:ring-1 focus:ring-[#8da1b9] bg-white">
+                    </div>
+                    <div class="mb-5">
+                        <input type="text" id="topping-2" placeholder="加料內容" class="w-full p-3 text-sm border border-[#e0e0e0] rounded-lg outline-none focus:ring-1 focus:ring-[#8da1b9] bg-white">
+                    </div>
+                    <div class="mb-4">
+                        <p class="text-[11px] text-[#8c8c8c] mb-3 tracking-widest">冰塊調整</p>
+                        <div class="grid grid-cols-4 gap-2" id="ice-2">
+                            <button onclick="selectOption('ice', 2, '正常')" class="opt-btn p-2 text-[10px] rounded-md">正常</button>
+                            <button onclick="selectOption('ice', 2, '少冰')" class="opt-btn p-2 text-[10px] rounded-md">少冰</button>
+                            <button onclick="selectOption('ice', 2, '微冰')" class="opt-btn p-2 text-[10px] rounded-md">微冰</button>
+                            <button onclick="selectOption('ice', 2, '去冰')" class="opt-btn p-2 text-[10px] rounded-md">去冰</button>
+                            <button onclick="selectOption('ice', 2, '常溫')" class="opt-btn p-2 text-[10px] rounded-md">常溫</button>
+                            <button onclick="selectOption('ice', 2, '溫熱')" class="opt-btn p-2 text-[10px] rounded-md">溫熱</button>
+                            <button onclick="selectOption('ice', 2, '固定')" class="opt-btn p-2 text-[10px] rounded-md border border-[#d5d5d5]">固定</button>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <p class="text-[11px] text-[#8c8c8c] mb-3 tracking-widest">甜度調整</p>
+                        <div class="grid grid-cols-4 gap-2" id="sugar-2">
+                            <button onclick="selectOption('sugar', 2, '全糖')" class="opt-btn p-2 text-[10px] rounded-md">全糖</button>
+                            <button onclick="selectOption('sugar', 2, '少糖')" class="opt-btn p-2 text-[10px] rounded-md">少糖</button>
+                            <button onclick="selectOption('sugar', 2, '半糖')" class="opt-btn p-2 text-[10px] rounded-md">半糖</button>
+                            <button onclick="selectOption('sugar', 2, '微糖')" class="opt-btn p-2 text-[10px] rounded-md">微糖</button>
+                            <button onclick="selectOption('sugar', 2, '一分')" class="opt-btn p-2 text-[10px] rounded-md">一分</button>
+                            <button onclick="selectOption('sugar', 2, '無糖')" class="opt-btn p-2 text-[10px] rounded-md">無糖</button>
+                            <button onclick="selectOption('sugar', 2, '固定')" class="opt-btn p-2 text-[10px] rounded-md border border-[#d5d5d5]">固定</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end pt-4 border-t border-[#8da1b9]/20">
+                        <span class="text-xs text-[#8da1b9] mr-2 font-beatstreet">PRICE</span>
+                        <div class="flex items-center border-b border-[#8da1b9]">
+                            <span class="text-xs text-[#8da1b9] mr-1 font-beatstreet">$</span>
+                            <input type="number" id="price-2" placeholder="0" class="w-20 p-1 text-sm bg-transparent outline-none text-[#5c5c5c] font-beatstreet text-right">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 flex gap-4">
+                <button onclick="saveRecord()" class="flex-1 bg-[#8c8c8c] text-white py-4 rounded-xl shadow-lg hover:bg-[#7a7a7a] transition">儲存資料</button>
+                <button onclick="closeModal()" class="w-24 bg-[#efefef] text-[#a6a6a6] py-4 rounded-xl hover:bg-[#e5e5e5] transition">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentYear = 2026;
+        let currentMonth = 0; 
+        let selectedDateKey = "";
+        let drinkData = JSON.parse(localStorage.getItem('drink_tracker_2026_morandi_v1')) || {};
+        let currentSelections = {
+            1: { ice: "", sugar: "" },
+            2: { ice: "", sugar: "" }
+        };
+
+        const DRAWN_DRINK_SVG = (color) => `
+            <svg class="hand-drawn-icon" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16 2 L17 8" stroke="${color}" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M5.5 8.5 C 5.5 7, 18.5 7, 18.5 8.5 C 18.5 10, 5.5 10, 5.5 8.5" stroke="${color}" stroke-width="1.2" fill="white" />
+                <path d="M6 9 L8 28 C 8 30, 16 30, 16 28 L18 9" stroke="${color}" stroke-width="1.2" fill="white" />
+                <circle cx="10" cy="24" r="1.2" fill="${color}" />
+                <circle cx="13" cy="25" r="1.2" fill="${color}" />
+                <circle cx="11.5" cy="27" r="1.2" fill="${color}" />
+                <circle cx="14.5" cy="23" r="1.2" fill="${color}" />
+            </svg>
+        `;
+
+        function init() {
+            renderCalendar();
+            updateStats();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const title = document.getElementById('currentMonthYear');
+            grid.innerHTML = "";
+            const displayMonth = String(currentMonth + 1).padStart(2, '0');
+            title.innerText = `${currentYear}/${displayMonth}`;
+
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('div'));
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayEl = document.createElement('div');
+                dayEl.className = "calendar-day text-sm font-beatstreet";
+                
+                const drinks = drinkData[dateKey]?.drinks || [];
+                if (drinks.length > 0) dayEl.classList.add('has-data');
+                
+                let iconsHtml = "";
+                drinks.forEach((drink, idx) => {
+                    const iconColor = idx === 0 ? '#b4a7d6' : '#8da1b9';
+                    iconsHtml += DRAWN_DRINK_SVG(iconColor);
+                });
+                
+                dayEl.innerHTML = `
+                    <span class="z-10">${d}</span>
+                    <div class="drink-icons-container">${iconsHtml}</div>
+                `;
+                
+                dayEl.onclick = () => openModal(dateKey);
+                grid.appendChild(dayEl);
+            }
+        }
+
+        function changeMonth(step) {
+            currentMonth += step;
+            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+            if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+            renderCalendar();
+            updateStats();
+        }
+
+        function toggleDrink2(show) {
+            const form = document.getElementById('drink2Form');
+            const btn = document.getElementById('addDrinkBtnContainer');
+            if (show) {
+                form.style.display = 'block';
+                btn.style.display = 'none';
+            } else {
+                form.style.display = 'none';
+                btn.style.display = 'block';
+                document.getElementById('shop-2').value = "";
+                document.getElementById('item-2').value = "";
+                document.getElementById('topping-2').value = "";
+                document.getElementById('price-2').value = "";
+                currentSelections[2] = { ice: "", sugar: "" };
+                updateButtonStyles(2);
+            }
+        }
+
+        function openModal(dateKey) {
+            selectedDateKey = dateKey;
+            document.getElementById('modalDateTitle').innerText = dateKey.replace(/-/g, '/');
+            document.getElementById('editModal').style.display = 'flex';
+            
+            const record = drinkData[dateKey] || { drinks: [] };
+            currentSelections = { 1: { ice: "", sugar: "" }, 2: { ice: "", sugar: "" } };
+            
+            if (record.drinks.length >= 2) {
+                toggleDrink2(true);
+            } else {
+                toggleDrink2(false);
+            }
+
+            for (let i = 1; i <= 2; i++) {
+                const d = record.drinks[i-1] || { shop: "", item: "", topping: "", ice: "", sugar: "", price: "" };
+                document.getElementById(`shop-${i}`).value = d.shop || "";
+                document.getElementById(`item-${i}`).value = d.item || "";
+                document.getElementById(`topping-${i}`).value = d.topping || "";
+                document.getElementById(`price-${i}`).value = d.price || "";
+                currentSelections[i].ice = d.ice;
+                currentSelections[i].sugar = d.sugar;
+                updateButtonStyles(i);
+            }
+        }
+
+        function selectOption(type, drinkIndex, val) {
+            currentSelections[drinkIndex][type] = val;
+            updateButtonStyles(drinkIndex);
+        }
+
+        function updateButtonStyles(drinkIndex) {
+            const types = ['ice', 'sugar'];
+            const colorClass = drinkIndex === 1 ? 'selected-1' : 'selected-2';
+            types.forEach(type => {
+                const container = document.getElementById(`${type}-${drinkIndex}`);
+                const btns = container.querySelectorAll('button');
+                btns.forEach(btn => {
+                    if (btn.innerText === currentSelections[drinkIndex][type]) {
+                        btn.className = `opt-btn p-2 text-[10px] rounded-md ${colorClass}`;
+                    } else {
+                        btn.className = `opt-btn p-2 text-[10px] rounded-md`;
+                        if (btn.innerText === "固定") btn.classList.add('border', 'border-[#d5d5d5]');
+                    }
+                });
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        function saveRecord() {
+            const drinks = [];
+            const drink2Visible = document.getElementById('drink2Form').style.display === 'block';
+
+            const shop1 = document.getElementById('shop-1').value.trim();
+            const item1 = document.getElementById('item-1').value.trim();
+            if (shop1 || item1) {
+                drinks.push({
+                    shop: shop1, item: item1, 
+                    topping: document.getElementById('topping-1').value.trim(),
+                    price: parseFloat(document.getElementById('price-1').value) || 0,
+                    ice: currentSelections[1].ice,
+                    sugar: currentSelections[1].sugar
+                });
+            }
+
+            if (drink2Visible) {
+                const shop2 = document.getElementById('shop-2').value.trim();
+                const item2 = document.getElementById('item-2').value.trim();
+                if (shop2 || item2) {
+                    drinks.push({
+                        shop: shop2, item: item2,
+                        topping: document.getElementById('topping-2').value.trim(),
+                        price: parseFloat(document.getElementById('price-2').value) || 0,
+                        ice: currentSelections[2].ice,
+                        sugar: currentSelections[2].sugar
+                    });
+                }
+            }
+
+            if (drinks.length > 0) drinkData[selectedDateKey] = { drinks };
+            else delete drinkData[selectedDateKey];
+
+            localStorage.setItem('drink_tracker_2026_morandi_v1', JSON.stringify(drinkData));
+            closeModal();
+            renderCalendar();
+            updateStats();
+        }
+
+        function updateStats() {
+            let totalDrinks = 0, monthMoney = 0;
+            let shopCounts = {}, itemCounts = {};
+            const currentPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+
+            Object.entries(drinkData).forEach(([date, day]) => {
+                const isCurrentMonth = date.startsWith(currentPrefix);
+                day.drinks.forEach(d => {
+                    totalDrinks++;
+                    if (isCurrentMonth) monthMoney += (d.price || 0);
+                    if (d.shop) shopCounts[d.shop] = (shopCounts[d.shop] || 0) + 1;
+                    if (d.item) itemCounts[d.item] = (itemCounts[d.item] || 0) + 1;
+                });
+            });
+
+            document.getElementById('totalDrinks').innerText = totalDrinks;
+            document.getElementById('monthlyTotal').innerText = monthMoney.toLocaleString();
+            document.getElementById('topShop').innerText = Object.entries(shopCounts).sort((a,b) => b[1] - a[1])[0]?.[0] || "-";
+            document.getElementById('topItem').innerText = Object.entries(itemCounts).sort((a,b) => b[1] - a[1])[0]?.[0] || "-";
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
+
